@@ -1,0 +1,14 @@
+# your own keys, tokens, posts and stats (private, never published)
+data/
+# your videos and your plan
+videos/
+*.xlsx
+~$*.xlsx
+
+# temporary files
+*.part
+*.tmp
+
+# Python
+__pycache__/
+*.pyc

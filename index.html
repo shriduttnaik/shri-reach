@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shri Reach</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+:root{--bg:#0e1015;--panel:#161922;--panel2:#1c202b;--line:#272c39;--text:#e8eaf0;--muted:#98a1b3;--faint:#6b7385;
+--yt:#ff5c5c;--ig:#e1306c;--fb:#4d8dff;--good:#38c98a;--warn:#f2c14e;--bad:#ff6b6b;--acc:#ffb347}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Segoe UI",system-ui,sans-serif}
+a{color:#8cc4ff;text-decoration:none} a:hover{text-decoration:underline}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:8px;padding:7px 13px}
+button:hover{border-color:#3d4558} button:disabled{opacity:.5;cursor:default}
+button.primary{background:linear-gradient(135deg,#ffb347,#ff5c5c);border:0;color:#111;font-weight:700}
+button.small{padding:3px 9px;font-size:12px}
+input[type=text],input[type=password],input[type=time]{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 9px;width:100%}
+.top{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--line);background:#11141b;position:sticky;top:0;z-index:5}
+.brand{font-weight:800;letter-spacing:.08em;font-size:17px}
+.brand b{color:var(--acc)} .brand small{font-weight:400;letter-spacing:0;color:var(--muted);margin-left:10px;font-size:13px}
+.top .sp{flex:1}
+.top .logo{height:46px;display:block;margin:-4px 0}
+main{max-width:1180px;margin:0 auto;padding:18px 22px 60px;display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card h2{margin:0 0 10px;font-size:16px;display:flex;align-items:center;gap:10px}
+.card h2 .tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--panel2);color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.muted{color:var(--muted)} .faint{color:var(--faint);font-size:12px}
+.ok{color:var(--good)} .warnc{color:var(--warn)} .badc{color:var(--bad)}
+.box{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}
+.warn{background:#2a2412;border:1px solid #5a4a1a;color:#f5d98a;border-radius:10px;padding:9px 12px;margin-top:10px}
+.bad{background:#2a1416;border:1px solid #5a2228;color:#ffb3b3;border-radius:10px;padding:9px 12px;margin-top:10px}
+details{margin-top:10px} summary{cursor:pointer;color:var(--acc);font-weight:600}
+ol.steps{margin:8px 0 0;padding-left:22px} ol.steps li{margin:5px 0}
+code{background:#0b0d12;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:12px;word-break:break-all}
+table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap}
+.p-youtube{background:#3a1717;color:#ff9c9c}.p-instagram{background:#3a1428;color:#ff8fbf}.p-facebook{background:#14243f;color:#9cc0ff}
+.s-done{color:var(--good)}.s-failed{color:var(--bad)}.s-running{color:var(--acc)}.s-waiting{color:var(--muted)}
+.big{font-size:22px;font-weight:700}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:150px}
+.stat .l{font-size:12px;color:var(--muted)}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#232838;border:1px solid var(--line);padding:10px 16px;border-radius:10px;display:none;z-index:9;max-width:80vw}
+#toast.err{border-color:#5a2228;color:#ffb3b3}
+.acc{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.acc img{width:28px;height:28px;border-radius:50%}
+.acc .n{flex:1}
+</style>
+</head>
+<body>
+<div class="top">
+  <img src="/logo.svg" alt="SHRI REACH" class="logo"><div class="brand"><small>Excel plan → YouTube · Instagram · Facebook, with daily views and likes</small></div>
+  <div class="sp"></div>
+  <button class="primary" onclick="act('/api/sheet/open',{},'Opening the Excel plan')">Open Excel plan</button>
+</div>
+<main id="app"><div class="card muted">Loading…</div></main>
+<div id="toast"></div>
+<input type="file" id="jsonIn" accept=".json,application/json" hidden>
+<input type="file" id="videoIn" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v" hidden>
+<script>
+let S = null, busyUpload = false;
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(t, err) { const e = $("#toast"); e.textContent = t; e.className = err ? "err" : ""; e.style.display = "block"; clearTimeout(e._t); e._t = setTimeout(() => e.style.display = "none", err ? 9000 : 3500); }
+async function api(path, method = "GET", body) {
+  const r = await fetch(path, {method, headers: method === "GET" ? {} : {"Content-Type": "application/json", "X-Shri-Reach": "1"}, body: body ? JSON.stringify(body) : undefined});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+  return j;
+}
+async function act(path, body, okText) {
+  try { const r = await api(path, "POST", body); if (okText) toast(okText); await load(); return r; }
+  catch (e) { toast(e.message, true); return null; }
+}
+const LABEL = {youtube: "YouTube", instagram: "Instagram", facebook: "Facebook"};
+const mins = (s) => s ? (s >= 60 ? Math.floor(s / 60) + " min " + Math.round(s % 60) + " s" : Math.round(s) + " s") : "?";
+
+function sheetCard() {
+  const s = S.sheet;
+  let h = `<div class="card"><h2>1. Excel plan <span class="tag">${esc(s.path)}</span></h2>
+  <div class="row">
+    <div class="stat"><div class="l">Next post</div><div class="big">${esc(s.next || "—")}</div></div>
+    <div class="stat"><div class="l">Rows waiting for their time</div><div class="big">${s.waiting}</div></div>
+    <div class="stat"><div class="l">Sheet last read</div><div>${esc(s.last_read || "—")}</div></div>
+    <div class="stat"><div class="l">Results last written</div><div>${esc(s.written || "—")}</div></div>
+  </div>
+  <div class="row" style="margin-top:10px"><button onclick="act('/api/sheet/open',{},'Opening the Excel plan')">Open Excel plan</button>
+  <button onclick="act('/api/sheet/check',{},'Reading the sheet now')">Read the sheet now</button>
+  <span class="faint">Shri Reach reads the saved file every minute. In Excel press Ctrl+S after a change.</span></div>`;
+  if (s.busy) h += `<div class="warn">Excel has the file open, so Shri Reach cannot write the results yet. They are kept safe and go in by themselves after you save and close Excel.</div>`;
+  if (s.error) h += `<div class="bad">${esc(s.error)}</div>`;
+  if (s.problems.length) h += `<div class="warn">${s.problems.map(esc).join("<br>")}</div>`;
+  h += `<details><summary>How to fill the plan</summary><ol class="steps">
+   <li>One row per video. <b>Date</b> like 02-12-2026, <b>Time</b> like 18:30 (empty = as soon as that date has come).</li>
+   <li><b>Video</b>: choose the file name from the drop-down (the Videos sheet). New videos go into the videos folder (card 4).</li>
+   <li><b>Title / Caption / Tags</b>: leave empty to use the text file next to the video.</li>
+   <li><b>YouTube channel / Instagram account / Facebook Page</b>: choose from the drop-down. Empty = not posted there.</li>
+   <li>Press <b>Ctrl+S</b>. When the time comes the video goes up <b>public</b>, and Status, links and Note are filled in.</li>
+   <li>Type <code>skip</code> in Status to hold a row, <code>retry</code> to try failed platforms again, <code>again</code> to post a video that is already on that account.</li></ol></details></div>`;
+  return h;
+}
+
+function youtubeCard() {
+  const y = S.youtube;
+  let h = `<div class="card"><h2><span class="pill p-youtube">YouTube</span> channels</h2>`;
+  h += y.client ? `<div class="ok">✓ Google key added${y.client.project ? " (project " + esc(y.client.project) + ")" : ""}</div>` : `<div class="muted">Step 1: add your free Google key (JSON file).</div>`;
+  h += `<div class="row" style="margin-top:8px"><button onclick="$('#jsonIn').click()">${y.client ? "Change" : "Choose"} the Google JSON file</button>
+        <button class="primary" ${y.client ? "" : "disabled"} onclick="connectYT()">Connect a YouTube channel</button></div>`;
+  for (const c of y.channels) h += `<div class="acc">${c.thumb ? `<img src="${esc(c.thumb)}">` : ""}<div class="n"><b>${esc(c.title)}</b> <span class="faint">${esc(c.handle || "")}</span>
+      ${c.ok === false ? `<div class="badc">${esc(c.error)}</div>` : ""}</div>
+      <button class="small" onclick="if(confirm('Disconnect this YouTube channel? Its videos stay on YouTube.'))act('/api/youtube/remove',{id:${esc(JSON.stringify(c.id))}},'Disconnected')">Disconnect</button></div>`;
+  h += `<details><summary>Setup steps (once, about 10 minutes, free)</summary><ol class="steps">
+    <li>Sign in to <a href="https://console.cloud.google.com/projectcreate" target="_blank">console.cloud.google.com</a> with the new Gmail (2-step verification must be on). Create a project named <b>Shri Reach</b>.</li>
+    <li><b>APIs &amp; Services → Library</b>: search <b>YouTube Data API v3</b> → <b>Enable</b>.</li>
+    <li><b>Google Auth Platform → Get started</b>: app name <b>Shri Reach</b>, your Gmail, Audience <b>External</b>, Create.</li>
+    <li><b>Audience → Test users</b>: add the new Gmail. (Later press <b>Publish app</b> so you are not signed out every 7 days.)</li>
+    <li><b>Clients → Create client</b>: type <b>Desktop app</b> → Create → <b>Download JSON</b>. Choose that file above.</li>
+    <li>Press <b>Connect a YouTube channel</b>, choose your brand channel, on “Google hasn't verified this app” press <b>Advanced → Go to Shri Reach</b>, allow.</li></ol>
+    <div class="faint">Redirect address (filled in for you): <code>${esc(y.redirect)}</code></div></details></div>`;
+  return h;
+}
+
+function metaCard() {
+  const m = S.meta;
+  let h = `<div class="card"><h2><span class="pill p-instagram">Instagram</span><span class="pill p-facebook">Facebook</span> Page + Instagram</h2>`;
+  if (m.connected) {
+    h += `<div class="ok">✓ Connected as ${esc(m.user)} <span class="faint">(sign-in renews itself; good until ${esc(m.expires)} even without posts)</span></div>`;
+    for (const p of m.pages) h += `<div class="acc"><div class="n"><span class="pill p-facebook">Page</span> <b>${esc(p.name)}</b>
+       ${p.ig_username ? ` &nbsp;<span class="pill p-instagram">IG</span> <b>@${esc(p.ig_username)}</b>` : ` <span class="warnc">no Instagram linked</span>`}
+       ${p.can_post ? "" : ` <span class="badc">no posting right on this Page</span>`}</div></div>`;
+    h += `<div class="row" style="margin-top:8px"><button onclick="showMeta=true;draw()">Connect again</button>
+          <button onclick="if(confirm('Disconnect Facebook and Instagram from Shri Reach?'))act('/api/meta/disconnect',{},'Disconnected')">Disconnect</button></div>`;
+  }
+  if (!m.connected || showMeta) h += `<div class="box">
+      <div class="row"><input type="text" id="mApp" placeholder="App ID (a number)" autocomplete="off" name="sr-app-${Date.now()}"></div>
+      <div class="row" style="margin-top:6px"><input type="password" id="mSecret" placeholder="App Secret" autocomplete="new-password" name="sr-sec-${Date.now()}"></div>
+      <div class="row" style="margin-top:6px"><input type="password" id="mToken" placeholder="Token from the Graph API Explorer" autocomplete="new-password" name="sr-tok-${Date.now()}"></div>
+      <div class="row" style="margin-top:8px"><button class="primary" onclick="connectMeta()">Connect</button><span class="faint">You paste these yourself; they stay in the data folder on this computer.</span></div></div>`;
+  h += `<details ${m.connected ? "" : "open"}><summary>Setup steps (once, free)</summary><ol class="steps">
+    <li>Instagram (on the web): Settings → Account type → <b>Professional → Creator</b>.</li>
+    <li>Facebook with your real-name profile: create a <b>Page</b> (category Video creator) and link the Instagram account to it (Page settings → Linked accounts).</li>
+    <li>Open <a href="https://developers.facebook.com/apps/creation/" target="_blank">developers.facebook.com/apps/creation</a> (register as a developer if asked). Name <b>Shri Reach</b>, use case <b>Other</b>, type <b>Business</b>, no business portfolio.</li>
+    <li>In the app add <b>Instagram</b> (API setup with Facebook login) and <b>Facebook Login for Business</b>.</li>
+    <li><b>App settings → Basic</b>: copy the <b>App ID</b> and <b>App Secret</b> into the boxes.</li>
+    <li><a href="https://developers.facebook.com/tools/explorer/" target="_blank">Graph API Explorer</a>: choose the app, add the permissions <code>${esc(m.permissions)}</code>, press <b>Generate Access Token</b>, allow your Page and Instagram, copy the token into the box.</li></ol></details></div>`;
+  return h;
+}
+
+function postsCard() {
+  let h = `<div class="card"><h2>2. Posts <span class="tag">newest first</span></h2>`;
+  if (!S.posts.length) return h + `<div class="muted">Nothing posted yet. Rows from the Excel plan show up here when their time comes.</div></div>`;
+  h += `<table><tr><th>When</th><th>Video</th><th>Where</th><th>Status</th></tr>`;
+  for (const j of S.posts) {
+    const items = j.items.map((it) => `<div style="margin:2px 0"><span class="pill p-${it.platform}">${LABEL[it.platform]}</span> ${esc(it.account_name)}
+       <span class="s-${it.state}">${it.state === "done" ? "✓ posted" : it.state === "running" ? "posting… " + (it.progress ? it.progress + "%" : "") : it.state}</span>
+       ${it.url ? ` <a href="${esc(it.url)}" target="_blank">open</a>` : ""}
+       ${it.error ? `<div class="badc faint" style="color:var(--bad)">${esc(it.error)}</div>` : ""}${it.note ? `<div class="warnc faint" style="color:var(--warn)">${esc(it.note)}</div>` : ""}</div>`).join("");
+    h += `<tr><td class="faint">${esc(j.due)}<br>row ${j.row}</td><td>${esc(j.video)}</td><td>${items}</td><td><b>${esc(j.status)}</b></td></tr>`;
+  }
+  return h + `</table></div>`;
+}
+
+function statsCard() {
+  const s = S.stats;
+  return `<div class="card"><h2>3. Daily views and likes <span class="tag">Stats sheet in Excel</span></h2>
+    <div class="row"><span>Every day at</span><input type="time" id="stTime" value="${esc(s.time)}" style="width:120px">
+    <button onclick="act('/api/settings',{stats_time:$('#stTime').value},'Saved')">Save</button>
+    <button ${s.running ? "disabled" : ""} onclick="act('/api/stats/now',{},'Reading views and likes')">${s.running ? "Reading…" : "Read them now"}</button></div>
+    <div class="faint" style="margin-top:6px">Last read: ${esc(s.last || "not yet")} ${s.note ? "· " + esc(s.note) : ""}. One row per video, platform and day goes into the <b>Stats</b> sheet. The laptop must be on (if it is off at that time, it runs when Shri Reach starts).</div></div>`;
+}
+
+function videosCard() {
+  let h = `<div class="card"><h2>4. Videos <span class="tag">${S.videos.length} found</span></h2>
+   <div class="row"><button onclick="act('/api/folder/open',{})">Open the videos folder</button>
+   <button ${busyUpload ? "disabled" : ""} onclick="$('#videoIn').click()">${busyUpload ? "Copying…" : "Add a video"}</button>
+   <span class="faint">A text file with the same name (name.txt or name_youtube.txt) gives the title and caption.</span></div>
+   <div class="box"><div class="faint">Folders read (other folders are only read, never changed):</div>`;
+  for (const f of S.folders) h += `<div class="row" style="margin-top:4px"><code>${esc(f)}</code>${S.settings.folders.includes(f) ? `<button class="small" onclick="act('/api/settings',{remove_folder:${esc(JSON.stringify(f))}},'Removed')">remove</button>` : ""}</div>`;
+  h += `<div class="row" style="margin-top:8px"><input type="text" id="newFolder" placeholder="Add another folder, e.g. D:\\Videos\\Shorts" style="max-width:420px"><button onclick="act('/api/settings',{add_folder:$('#newFolder').value},'Folder added')">Add folder</button></div></div>`;
+  if (S.videos.length) {
+    h += `<table style="margin-top:8px"><tr><th>Video (name for the Excel sheet)</th><th>Shape</th><th>Length</th><th>Size</th><th>Text</th></tr>`;
+    for (const v of S.videos.slice(0, 60)) h += `<tr><td>${esc(v.file.split("\\").pop())}</td><td>${esc(v.shape)}</td><td>${mins(v.seconds)}</td><td>${v.mb} MB</td><td>${v.has_text ? "✓" : ""}</td></tr>`;
+    h += `</table>`;
+  }
+  return h + `</div>`;
+}
+
+function settingsCard() {
+  const s = S.settings;
+  return `<div class="card"><h2>5. Settings</h2>
+    <div class="row"><label style="min-width:170px">Line added to every caption</label><input type="text" id="aiLine" value="${esc(s.ai_line || "")}" placeholder="e.g. Pictures, video and music made with AI tools." style="max-width:560px"></div>
+    <div class="row" style="margin-top:6px"><label><input type="checkbox" id="synth" ${s.synthetic ? "checked" : ""}> YouTube “altered or synthetic content” label (turn on for realistic AI videos)</label></div>
+    <div class="row" style="margin-top:8px"><button onclick="act('/api/settings',{ai_line:$('#aiLine').value,synthetic:$('#synth').checked},'Saved')">Save</button>
+    <span class="faint">Everything goes up public at once. Free: only YouTube's and Meta's own official APIs are used.</span></div></div>`;
+}
+
+let showMeta = false;
+function draw() {
+  if (!S) return;
+  const keep = {};
+  for (const id of ["mApp", "mSecret", "mToken", "aiLine", "newFolder", "stTime"]) { const e = document.getElementById(id); if (e) keep[id] = e.value; }
+  const focus = document.activeElement && document.activeElement.id;
+  $("#app").innerHTML = sheetCard() + `<div class="grid2">${youtubeCard()}${metaCard()}</div>` + postsCard() + statsCard() + videosCard() + settingsCard();
+  for (const [id, v] of Object.entries(keep)) { const e = document.getElementById(id); if (e && v !== undefined && e.type !== "checkbox") e.value = v; }
+  if (focus && document.getElementById(focus)) document.getElementById(focus).focus();
+}
+async function load() { try { S = await api("/api/status"); draw(); } catch (e) { $("#app").innerHTML = `<div class="card bad">Shri Reach is not answering: ${esc(e.message)}</div>`; } }
+async function connectYT() { const r = await act("/api/youtube/connect", {}, "Google's sign-in opened in your browser"); if (r && r.url) toast("Google's sign-in opened in your browser. Come back here when the tab says connected."); }
+async function connectMeta() {
+  const r = await act("/api/meta/connect", {app_id: $("#mApp").value, app_secret: $("#mSecret").value, token: $("#mToken").value}, "Connected to Facebook and Instagram");
+  if (r) { showMeta = false; draw(); }
+}
+$("#jsonIn").onchange = async (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) await act("/api/youtube/client", {text: await f.text()}, "Google key added"); };
+$("#videoIn").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  busyUpload = true; draw();
+  try {
+    const r = await fetch("/api/video?name=" + encodeURIComponent(f.name), {method: "PUT", headers: {"X-Shri-Reach": "1"}, body: f});
+    const j = await r.json(); if (!r.ok) throw new Error(j.error);
+    toast("Added: " + j.name);
+  } catch (err) { toast(err.message, true); }
+  busyUpload = false; load();
+};
+load();
+setInterval(() => { const a = document.activeElement; if (a && ["INPUT", "TEXTAREA"].includes(a.tagName) && a.value) return; load(); }, 5000);
+</script>
+</body>
+</html>
